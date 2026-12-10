@@ -70,6 +70,14 @@ public class ClientView {
 	private JPanel innerSignedInPanel;
 	/** Current Selected Printer (to print barcodes)*/
 	private PrintService selectedPrinter;
+	/** Used for Comparing in User Name Editing */
+	private final int SETTING_USER_NAME = 0;
+	/** Used for Comparing in User Email Editing */
+	private final int SETTING_USER_EMAIL = 1;
+	/** Used for Comparing in User Phone Editing */
+	private final int SETTING_USER_PHONE = 2;
+	/** The Amount of time that a user needs to be above to not be alerted */
+	private final int AMOUNT_OF_MANGA_TIME_TILL_SYSTEM_ALERT = 10;
 	
 	/**
 	 * Main constructor for the Client Controller, however it does not initialize the window (it's waiting for the dataFile to be read)
@@ -108,17 +116,17 @@ public class ClientView {
 		
 		//Creating the Navigation buttons for the bottom left panel.
 		JButton customerCreationButton = new JButton("Create a new Customer");
-		customerCreationButton.addActionListener(e -> {
+		customerCreationButton.addActionListener(_ -> {
 			this.createCustomerCreationPanel();
 		});
 		
 		JButton customerSearchButton = new JButton("Search for a Customer");
-		customerSearchButton.addActionListener(e -> {
+		customerSearchButton.addActionListener(_ -> {
 			this.createCustomerSearchPanel();
 		});
 		
 		JButton customerLoginButton = new JButton("Login a Customer");
-		customerLoginButton.addActionListener(e -> {
+		customerLoginButton.addActionListener(_ -> {
 			this.createCustomerLoginPanel();
 		});
 		
@@ -163,19 +171,19 @@ public class ClientView {
 		
 		JMenuItem windows = new JMenuItem("Windows");
 		
-		metal.addActionListener(e -> {
+		metal.addActionListener(_ -> {
 			changeUIDesign(UIManager.getCrossPlatformLookAndFeelClassName());
 		});
 		
-		nimbus.addActionListener(e -> {
+		nimbus.addActionListener(_ -> {
 			changeUIDesign("javax.swing.plaf.nimbus.NimbusLookAndFeel");
 		});
 		
-		motif.addActionListener(e -> {
+		motif.addActionListener(_ -> {
 			changeUIDesign("com.sun.java.swing.plaf.motif.MotifLookAndFeel");
 		});
 		
-		windows.addActionListener(e -> {
+		windows.addActionListener(_ -> {
 			changeUIDesign("com.sun.java.swing.plaf.windows.WindowsLookAndFeel");
 		});
 		
@@ -194,7 +202,7 @@ public class ClientView {
 			String printerName = printer.getName();
 			JMenuItem printerMenuItems = new JMenuItem(printerName);
 			
-			printerMenuItems.addActionListener(e -> {
+			printerMenuItems.addActionListener(_ -> {
 				selectedPrinter = printer;
 			});
 			printers.add(printerMenuItems);
@@ -205,13 +213,25 @@ public class ClientView {
 		JMenu barcodePrinting = new JMenu("Barcodes");
 		JMenuItem barcodeMenuItem = new JMenuItem("Print Barcode Sheet");
 		
-		barcodeMenuItem.addActionListener(e -> {
+		barcodeMenuItem.addActionListener(_ -> {
 			printSheetOfBarcodesForUsers();
 		});
 		
 		barcodePrinting.add(barcodeMenuItem);
 		
 		header.add(barcodePrinting);
+		
+		JMenu closeCustomerScreen = new JMenu("Clear Middle Customer Screen");
+		JMenuItem closeCustomerScreenMenuItem = new JMenuItem("Clear Middle Screen");
+		
+		closeCustomerScreenMenuItem.addActionListener(_ -> {
+			customerButtonsPanel.removeAll();
+			this.regenerateWindow();
+		});
+		
+		closeCustomerScreen.add(closeCustomerScreenMenuItem);
+		
+		header.add(closeCustomerScreen);
 		
 		mainFrame.setJMenuBar(header);
 	}
@@ -239,15 +259,15 @@ public class ClientView {
 		
 		frame.setSize(240, 240);
 		
-		JLabel customerIdLabel = new JLabel("<html>Please Enter the Customer's ID (Scan their Barcode)</html>");
+		JLabel customerIdLabel = new JLabel("<html>Please Enter the Customer's ID from their Card</html>");
 		
 		customerIdLabel.setBorder(new EmptyBorder(10,10,10,10));
 		
 		JTextField customerIdField = new JTextField();
 		
-		JButton customerCreationButton = new JButton("Add Customer to the System");
+		JButton customerCreationButton = new JButton("Log Customer In");
 
-		customerCreationButton.addActionListener(e -> {
+		customerCreationButton.addActionListener(_ -> {
 				UserData ud = cc.getUserById(customerIdField.getText());
 				if(ud != null) {
 					this.displayUserData(ud);
@@ -282,20 +302,20 @@ public class ClientView {
 		
 		JButton displayCustomerInfoButton = new JButton("Customer Info");
 
-		displayCustomerInfoButton.addActionListener(e -> {
+		displayCustomerInfoButton.addActionListener(_ -> {
 			this.displayCustomerInfoWindow(ud);
 		});
 		
 		JButton addCustomerHourButton = new JButton("Add 1 Hour");
 
-		addCustomerHourButton.addActionListener(e -> {
+		addCustomerHourButton.addActionListener(_ -> {
 			ud.addHours(1);
 			userTimeRemainingLabel.setText("<html>Current Time <br>" + ud.currentTimeRemaining() + "</html>");
 		});
 		
 		JButton addCustomerTimeButton = new JButton("Add/Subtract Time");
 
-		addCustomerTimeButton.addActionListener(e -> {
+		addCustomerTimeButton.addActionListener(_ -> {
 			this.displayCustomerAddTimeWindow(ud);
 		});
 		
@@ -305,7 +325,7 @@ public class ClientView {
 			customerTimeButton.setText("End Time");
 		}
 
-		customerTimeButton.addActionListener(e -> {
+		customerTimeButton.addActionListener(_ -> {
 			try{
 				cc.toggleUser(ud);
 				customerButtonsPanel.removeAll();
@@ -342,7 +362,7 @@ public class ClientView {
 		
 		JButton addTime = new JButton("Add Time");
 		
-		addTime.addActionListener(e -> {
+		addTime.addActionListener(_ -> {
 			try {
 				long hours = Long.parseLong(hoursField.getText());
 				long minutes = Long.parseLong(minutesField.getText());
@@ -358,7 +378,7 @@ public class ClientView {
 		
 		JButton minusTime = new JButton("Minus Time");
 		
-		minusTime.addActionListener(e -> {
+		minusTime.addActionListener(_ -> {
 			try {
 				int answer = JOptionPane.showConfirmDialog(null, "Are you sure you want to subtract time?", "Confrimation" , JOptionPane.YES_NO_CANCEL_OPTION);
 				if(answer == 0) {
@@ -391,6 +411,10 @@ public class ClientView {
 		frame.setVisible(true);
 	}
 
+	/**
+	 * Used to Display a Specific Userdata, specifically for the reason of changing it.
+	 * @param ud The specific Userdata
+	 */
 	private void displayCustomerInfoWindow(UserData ud) {
 		JFrame frame = new JFrame("Customer Info");
 		
@@ -410,43 +434,43 @@ public class ClientView {
 		
 		JButton phone = new JButton("<html>Phone - " + ud.getPhoneNumber() + "</html>");
 		
-		JLabel idLabel = new JLabel("<html>The User's Non-Changeable Id - " + ud.getId() + "</html>");
+		JButton id = new JButton("<html>ID - " + ud.getId() + "</html>");
 		
-		//TODO this needs to change
-		JButton reprintButton = new JButton("<html>Reprint the Barcode</html>");
-		
-		name.addActionListener(e -> {
+		name.addActionListener(_ -> {
 			showCustomerInfoUpdatePanel(ud, 0);
 			frame.dispose();
 		});
 		
-		email.addActionListener(e -> {
+		email.addActionListener(_ -> {
 			showCustomerInfoUpdatePanel(ud, 1);
 			frame.dispose();
 		});
 		
-		phone.addActionListener(e -> {
+		phone.addActionListener(_ -> {
 			showCustomerInfoUpdatePanel(ud, 2);
 			frame.dispose();
 		});
 		
-		reprintButton.addActionListener(e -> {
-			printBarcodeForUser(ud);
+		id.addActionListener(_ -> {
+			showCustomerInfoUpdatePanel(ud, 3);
+			frame.dispose();
 		});
-		
-		idLabel.setBorder(new EmptyBorder(10,10,10,10));
 		
 		frame.add(helpLabel);
 		frame.add(name);
 		frame.add(email);
 		frame.add(phone);
-		frame.add(idLabel);
-		frame.add(reprintButton);
+		frame.add(id);
 		frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 		
 		frame.setVisible(true);
 	}
 	
+	/**
+	 * Used to Update the Customer Info from within displayCustomerInfoWindow
+	 * @param ud Specific Userdata for updating
+	 * @param setting The given setting that is needing updates
+	 */
 	private void showCustomerInfoUpdatePanel(UserData ud, int setting) {
 		JFrame frame = new JFrame("MCTT Time Addition");
 		
@@ -456,12 +480,15 @@ public class ClientView {
 		
 		JLabel customerIdLabel = new JLabel();
 		
-		if(setting == 0) {
+		//TODO make this a switch statement
+		if(setting == SETTING_USER_NAME) {
 			customerIdLabel.setText("Please give the user a new name");
-		} else if(setting == 1) {
+		} else if(setting == SETTING_USER_EMAIL) {
 			customerIdLabel.setText("Please give the user a new email");
-		} else {
+		} else if(setting == SETTING_USER_PHONE) {
 			customerIdLabel.setText("Please give the user a new phone number");
+		} else {
+			customerIdLabel.setText("Please give the user a new ID");
 		}
 		
 		customerIdLabel.setBorder(new EmptyBorder(10,10,10,10));
@@ -470,14 +497,18 @@ public class ClientView {
 		
 		JButton dataUpdateButton = new JButton("Update the Data");
 
-		dataUpdateButton.addActionListener(e -> {
+		dataUpdateButton.addActionListener(_ -> {
 				try {
-					if(setting == 0) {
+					if(setting == SETTING_USER_NAME) {
 						ud.setName(updateTextField.getText());
-					} else if(setting == 1) {
+					} else if(setting == SETTING_USER_EMAIL) {
 						ud.setEmail(updateTextField.getText());
-					} else {
+					} else if(setting == SETTING_USER_PHONE) {
 						ud.setPhoneNumber(updateTextField.getText());
+					} else {
+						long newID = Long.parseLong(updateTextField.getText());
+						cc.checkOverlap(newID);
+						ud.setId(newID);
 					}
 					this.displayUserData(ud);
 					this.regenerateWindow();
@@ -496,7 +527,9 @@ public class ClientView {
 		frame.setVisible(true);
 	}
 	
-	//TODO in progress Method to print sheets of barcodes
+	/**
+	 * Used to printout a Sheet of Barcodes for Users to use on membership cards.
+	 */
 	private void printSheetOfBarcodesForUsers() {
 		Code128 barcode = new Code128();
 		barcode.setFontName("Monospaced");
@@ -537,7 +570,6 @@ public class ClientView {
 					ImageIO.write(image, "png", new File("code128.png"));
 					barcodeImage = ImageIO.read(new File("code128.png"));
 				} catch (IOException e) {
-					// TODO Auto-generated catch block
 					e.printStackTrace();
 				}
 				
@@ -550,7 +582,6 @@ public class ClientView {
 		try {
 			ImageIO.write(imagePage, "png", new File("barcodeSheet.png"));
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		
@@ -573,63 +604,6 @@ public class ClientView {
 			attributes.add(new PrinterResolution(203, 203, PrinterResolution.DPI));
 			attributes.add(new MediaPrintableArea((float)0.5, (float)0.5, (float)7.5, 10, MediaPrintableArea.INCH));
 			
-			try {
-				job.print(doc, attributes);
-			} catch (PrintException e) {
-				JOptionPane.showConfirmDialog(null, "Selected Printer does not work.", "Error" , JOptionPane.DEFAULT_OPTION);
-			}
-		} else {
-			JOptionPane.showConfirmDialog(null, "Please select a printer from the toolbar.", "Error" , JOptionPane.DEFAULT_OPTION);
-		}
-		
-		try {
-			inputStream.close();
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-	}
-
-//	Old Barcode system for Rollo Printers
-	private void printBarcodeForUser(UserData ud) {
-		Code128 barcode = new Code128();
-		barcode.setFontName("Monospaced");
-		barcode.setFontSize(16);
-		barcode.setModuleWidth(1);
-		barcode.setBarHeight(40);
-		barcode.setHumanReadableLocation(HumanReadableLocation.BOTTOM);
-		barcode.setContent(Long.toString(ud.getId()));
-
-		int width = barcode.getWidth();
-		int height = barcode.getHeight();
-
-		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
-		Graphics2D g2d = image.createGraphics();
-		Java2DRenderer renderer = new Java2DRenderer(g2d, 1, Color.WHITE, Color.BLACK);
-		renderer.render(barcode);
-
-		try {
-			ImageIO.write(image, "png", new File("code128.png"));
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		
-		File file = new File("code128.png");
-		FileInputStream inputStream = null;
-		try {
-			inputStream = new FileInputStream(file);
-		} catch (FileNotFoundException e) {
-			e.printStackTrace();
-		}
-		
-		if (selectedPrinter != null) {
-			DocPrintJob job = selectedPrinter.createPrintJob();
-			SimpleDoc doc = new SimpleDoc(inputStream, DocFlavor.INPUT_STREAM.PNG, null);
-			
-			PrintRequestAttributeSet attributes = new HashPrintRequestAttributeSet();
-			
-			attributes.add(OrientationRequested.PORTRAIT);
-			attributes.add(new PrinterResolution(203, 203, PrinterResolution.DPI));
-			attributes.add(new MediaPrintableArea(23, 0, 51, 25, MediaPrintableArea.MM));
 			try {
 				job.print(doc, attributes);
 			} catch (PrintException e) {
@@ -677,7 +651,7 @@ public class ClientView {
 		
 		JButton searchButton = new JButton("Search");
 		
-		searchButton.addActionListener(e -> {
+		searchButton.addActionListener(_ -> {
 			String customerNameString = customerNameField.getText();
 			String customerEmailString = customerEmailField.getText();
 			String customerPhoneNumberString = customerPhoneNumberField.getText();
@@ -702,7 +676,6 @@ public class ClientView {
 		frame.setVisible(true);
 	}
 	
-	
 	private void displayFoundUsers(UserData[] searchForUsers) {
 		JFrame frame = new JFrame("Customer Search Results Panel");
 		
@@ -720,7 +693,7 @@ public class ClientView {
 		for(int i = 0; i < searchForUsers.length; i++ ) {
 			JButton userButton = new JButton(searchForUsers[i].stringForSearching());
 			UserData ud = searchForUsers[i];
-			userButton.addActionListener(e -> {
+			userButton.addActionListener(_ -> {
 				displayUserData(ud);
 				frame.dispose();
 				regenerateWindow();
@@ -744,7 +717,11 @@ public class ClientView {
 		for(int i = 0; i < loggedInUsers.size(); i++) {
 			UserData ud = loggedInUsers.get(i);
 			JButton j = new JButton("<html>" +ud.nameAndTimeRemaining() + "</html>");
-			j.addActionListener(e -> {
+			if(ud.lowOnTime(AMOUNT_OF_MANGA_TIME_TILL_SYSTEM_ALERT)) {
+				java.awt.Color redColor = new java.awt.Color(255, 127, 127);
+				j.setBackground(redColor);
+			}
+			j.addActionListener(_ -> {
 				displayUserData(ud);
 			});
 			innerSignedInPanel.add(j);
@@ -772,15 +749,17 @@ public class ClientView {
 		
 		
 		//Set up all the JLabels for use within the window.
-		JLabel customerInfoPanelInfo1 = new JLabel("<html>Please Enter the Customer Data into this screen. Email or Phone Number is fine. Hover over the text fields if you need anymore info.</html>");
+		JLabel customerInfoPanelInfo1 = new JLabel("<html>Please Enter the Customer Data into this screen. Email or Phone Number is fine. Hover over the text fields if you need anymore info. Please input an ID from one of the Customer Cards.</html>");
 		JLabel customerNameLabel = new JLabel("Customer's First and Last Name");
 		JLabel customerEmailLabel = new JLabel("Customer's Email");
 		JLabel customerPhoneNumberLabel = new JLabel("Customer's Phone Number");
+		JLabel customerIDLabel = new JLabel("Customer's ID Number");
 		
 		//Create error helping tooltips for the text fields
 		String customerNameFieldToolTip = "First and Last Name Preferred, as it helps with searching. First is required.";
 		String customerEmailFieldToolTip = "Needs to have an @ sign in the email.";
 		String customerPhoneNumberFieldToolTip = "Just put the 10 numbers of the phone number, no need to add dashs or parentheses.";
+		String customerIDFieldToolTip = "Write the 6 numbers under the barcode with no spaces.";
 		
 		//Set up all the Text Fields and apply the Tootltips to them
 		JTextField customerNameField = new JTextField();
@@ -789,13 +768,15 @@ public class ClientView {
 		customerEmailField.setToolTipText(customerEmailFieldToolTip);
 		JTextField customerPhoneNumberField = new JTextField();
 		customerPhoneNumberField.setToolTipText(customerPhoneNumberFieldToolTip);
+		JTextField customerIDField = new JTextField();
+		customerIDField.setToolTipText(customerIDFieldToolTip);
 		
 		//Create the Customer Creation Button and apply a listener to it
 		JButton customerCreationButton = new JButton("Add Customer to the System");
-		customerCreationButton.addActionListener(e -> {
+		customerCreationButton.addActionListener(_ -> {
 			try {
 				//Attempt to make a User Data with the info that was given. If it fails, an error will be spit out.
-				UserData ud = new UserData(customerNameField.getText(), customerEmailField.getText(), customerPhoneNumberField.getText());
+				UserData ud = new UserData(customerNameField.getText(), customerEmailField.getText(), customerPhoneNumberField.getText(), customerIDField.getText());
 				cc.addUser(ud);
 				this.displayUserData(ud);
 				this.regenerateWindow();
@@ -806,7 +787,7 @@ public class ClientView {
 		});
 		
 		//Grid is used to format all the fields to be aligned.
-		frame.setLayout(new GridLayout(4, 2));
+		frame.setLayout(new GridLayout(5, 2));
 		
 		frame.add(customerInfoPanelInfo1);
 		frame.add(customerCreationButton);
@@ -817,14 +798,15 @@ public class ClientView {
 		frame.add(customerEmailField);
 		frame.add(customerPhoneNumberLabel);
 		frame.add(customerPhoneNumberField);
+		frame.add(customerIDLabel);
+		frame.add(customerIDField);
 		
 		frame.setVisible(true);
 		
 	}
 
 	/**
-	 * @TODO redo this method naming
-	 * Used at startup to get the UserFile for Data via a JFileChooser
+	 * Used to prompt the user for a specific file
 	 * @return Returns the Absolute Path String for a File, returns null if a File isn't Chosen
 	 */
 	public String getFileName() {

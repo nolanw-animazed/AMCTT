@@ -1,5 +1,9 @@
 package controller;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +35,7 @@ public class ClientController {
 	/** All barcodes for the current program */
 	private List<Integer> allBarcodes;
 	
+	/** Used to find the data within the options file */
 	private HashMap<String, String> optionsOutput;
 	
 	/**
@@ -48,14 +53,31 @@ public class ClientController {
 	 * Along with this it starts all the internal schedulers for autosave, time tracking, and starts the display for logged in users.
 	 */
 	public void initialize() {
-		optionsFileLocation = clientView.getFileName();
-		if(optionsFileLocation == null) {
-			optionsFileLocation = "src/main/resources/options.properties";
+		
+		//Logic to check if it's in a Jar File
+		String checkJar = ClientController.class.getResource("ClientController.class").getProtocol();
+		boolean isItAJarFile = "jar".equals(checkJar);
+		
+		if(!isItAJarFile) {
+			optionsFileLocation = clientView.getFileName();
+			if(optionsFileLocation == null) {
+				optionsFileLocation = "src/main/resources/options.properties";
+			}
+			
+		}
+		
+		if(isItAJarFile) {
+			String homePath = System.getProperty("user.home");
+			Path filePath = Paths.get(homePath, "Documents", "MCTT");
+			
+			if (Files.exists(filePath)) {
+				optionsFileLocation = filePath.toAbsolutePath().toString() + "/options.properties";
+			} else {
+				firstStart(filePath);
+			}
 		}
 		
 		optionsOutput = AMCTTProjectIO.processOptionsFile(optionsFileLocation);
-		
-		//TODO create a method to intialize the fileLocations if it's first load
 		
 		userList.loadData(optionsOutput.get("userFileLocation"));
 		clientView.intializeWindow();
@@ -69,6 +91,20 @@ public class ClientController {
 		this.initalizeAutoSave();
 		this.initalizeTimeTracking();
 		this.initalizeDisplayLoggedInUsers();
+	}
+	
+	/**
+	 * Used to Initialize Jar Programs so they can start without user input
+	 * @param filePath The FilePath to the Documents Folder
+	 */
+	private void firstStart(Path filePath) {
+		try {
+			Files.createDirectories(filePath);
+			optionsFileLocation = AMCTTProjectIO.setUpOptionsFile(filePath.toAbsolutePath().toString());
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
 	}
 
 	/**
@@ -134,7 +170,20 @@ public class ClientController {
 	 * @param ud Given User Data to be added to the list.
 	 */
 	public void addUser(UserData ud) {
+		boolean overlap = userList.checkForIdOverlap(ud.getId());
+		
+		
+		if(overlap) {
+			throw new IllegalArgumentException("This ID already exists.");
+		}
+		
 		userList.addUser(ud);
+		
+		boolean newBarcode = allBarcodes.contains((int)ud.getId());
+		
+		if(!newBarcode) {
+			allBarcodes.add((int)ud.getId());
+		}
 	}
 
 	/**
@@ -194,5 +243,17 @@ public class ClientController {
 		} while (sameNumber);
 		allBarcodes.add(number);
 		return number;
+	}
+	
+	/**
+	 * Used by the ClientView to check for Overlaps in the new IDs
+	 * @param id Id for the checking
+	 */
+	public void checkOverlap(long id) {
+		boolean overlap = userList.checkForIdOverlap(id);
+		
+		if(overlap) {
+			throw new IllegalArgumentException("Id Overlap Detected, please select a different id.");
+		}
 	}
 }

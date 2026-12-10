@@ -5,6 +5,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,7 +70,7 @@ public class AMCTTProjectIO {
 			
 			//Attempting to create the UserData, if the data isn't good, it is tossed, and the while loop is continued.
 			try {
-				u = new UserData(split[0], split[1], split[2], Long.parseLong(split[4]));
+				u = new UserData(split[0], split[1], split[2], split[4]);
 			} catch(IllegalArgumentException e) {
 				continue;
 			}
@@ -127,9 +128,9 @@ public class AMCTTProjectIO {
 	}
 	
 	/**
-	 * TODO comment
-	 * @param dataFile
-	 * @param barcodes
+	 * Used to save the Barcode strings to a file, to make sure there are less overlaps
+	 * @param dataFile Output data file Name
+	 * @param barcodes All of the barcode strings
 	 */
 	public static void saveBarcodeData(String dataFile, List<Integer> barcodes) {
 		PrintWriter output = null;
@@ -200,6 +201,37 @@ public class AMCTTProjectIO {
 		}
 		
 		return optionsOutput;
+	}
+	
+	/**
+	 * Used to Setup the Options File on first launch of Jar File Installations
+	 * @param filePath Documents File Path for the System, given by CC
+	 * @return Returns the Options File Path for use in CC
+	 */
+	public static String setUpOptionsFile(String filePath) {
+		String userDataOutput = "userFileLocation=" + filePath + "/userDataFile.txt\n";
+		userDataOutput = userDataOutput + "barcodeFileLocation=" + filePath + "/barcodeDataFile.txt";
+		
+		Path userFilePath = Path.of(filePath + "/userDataFile.txt");
+		Path barcodeFilePath = Path.of(filePath + "/barcodeDataFile.txt");
+		
+		PrintWriter output = null;
+		
+		//Attempt to write the data, if it fails, the program exits. Given the autosaves every 2ish minutes, if the program crashes, a lot of data won't be lost.
+		try {
+			output = new PrintWriter(filePath + "/options.properties");
+			Files.createFile(userFilePath);
+			Files.createFile(barcodeFilePath);
+		} catch (IOException e) {
+			e.printStackTrace();
+			System.exit(0);
+		}
+		
+		output.print(userDataOutput);
+		
+		output.close();
+		
+		return filePath + "/options.properties";
 	}
 
 }

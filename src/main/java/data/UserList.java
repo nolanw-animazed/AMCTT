@@ -42,27 +42,25 @@ public class UserList {
 
 	/**
 	 * Used to add new users to the list (usually created within ClientView)
-	 * Also checks for ID Overlap during addition.
 	 * @param ud New User Data to be added to the list
 	 */
 	public void addUser(UserData ud) {
-		checkForIdOverlap(ud);
+		//ID Overlap check has been shifted to ClientController
 		userDataList.add(ud);
-		
 	}
 
 	/**
-	 * Used to check if there is an ID Overlap in the list given a userData, if there is the UserData is forced to create a new ID
-	 * @param ud Userdata for Checking
+	 * Used to check if there is an ID Overlap in the list given a userData
+	 * @param userID UserID for checking
+	 * @return Returns True if there an ID Overlap
 	 */
-	private void checkForIdOverlap(UserData ud) {
+	public boolean checkForIdOverlap(long userID) {
 		for(int i = 0; i < userDataList.size(); i++) {
-			if(ud.getId() == userDataList.get(i).getId()) {
-				System.out.println("Overlap");
-				ud.generateId(1);
-				i = -1;
+			if(userID == userDataList.get(i).getId()) {
+				return true;
 			}
 		}
+		return false;
 	}
 
 	/**

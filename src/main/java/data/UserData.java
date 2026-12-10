@@ -2,7 +2,6 @@ package data;
 
 import java.time.Duration;
 import java.util.Objects;
-import java.util.Random;
 
 /**
  * This is a container class for the User Data. It will be used to store their name and email/phone number, along with their time.
@@ -48,7 +47,6 @@ public class UserData implements Comparable<UserData>{
 		if(!enoughData) {
 			throw new IllegalArgumentException("Please enter a valid email or phone number");
 		}
-		generateId(0);
 		mangaCafeTime = Duration.ZERO;
 		loggedIn = false;
 	}
@@ -58,9 +56,9 @@ public class UserData implements Comparable<UserData>{
 	 * @param name Name of the User
 	 * @param email Email of the User [must have an @]
 	 * @param phoneNumber Phone Number of the User [Numbers only]
-	 * @param id Id of the User [Randomly Generated]
+	 * @param id Id of the User
 	 */
-	public UserData(String name, String email, String phoneNumber, long id) {
+	public UserData(String name, String email, String phoneNumber, String id) {
 		setName(name);
 		boolean enoughData = false;
 		if(email != null && !email.equals("") && !email.equals("null")) {
@@ -75,23 +73,13 @@ public class UserData implements Comparable<UserData>{
 			throw new IllegalArgumentException("Please enter a valid email or phone number");
 		}
 		
-		this.id = id;
-		mangaCafeTime = Duration.ZERO;
-	}
-
-	/**
-	 * Generate a new ID via Random
-	 * @param state
-	 */
-	public void generateId(int state) {
-		Random r = new Random();
-		if(state == 0) {
-			r.setSeed(hashCode());
+		try {
+			long parsedID = Long.parseLong(id);
+			this.id = parsedID;
+		} catch(IllegalArgumentException e) {
+			throw new IllegalArgumentException("Please input a valid id.");
 		}
-		
-		
-		id = r.nextLong(100000, 999999999);
-		
+		mangaCafeTime = Duration.ZERO;
 	}
 
 	/**
@@ -179,6 +167,15 @@ public class UserData implements Comparable<UserData>{
 	public long getId() {
 		return id;
 	}
+	
+	/**
+	 * Sets the ID of the User
+	 * @param id New ID for the User
+	 */
+	public void setId(long id) {
+		this.id = id;
+	}
+
 
 	/**
 	 * Used to add hours to the User
@@ -357,6 +354,15 @@ public class UserData implements Comparable<UserData>{
 	 */
 	public boolean isLoggedIn() {
 		return loggedIn;
+	}
+	
+	/**
+	 * Used to check if the Customer is low on time, by a specific amount of minutes
+	 * @param minutesToCheck The Amount of time being checked against
+	 * @return Returns true if the customer is under the given time
+	 */
+	public boolean lowOnTime(int minutesToCheck) {
+		return minutesToCheck > mangaCafeTime.toMinutes();
 	}
 	
 	@Override
